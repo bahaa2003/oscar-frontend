@@ -1,3 +1,4 @@
+import { PrivateImage, PrivateAssetLink } from '../ui/PrivateAsset';
 import React, { useEffect, useMemo, useState } from 'react';
 import { CheckCircle2, Coins, CreditCard, Sparkles, Target } from 'lucide-react';
 import Button, { cn } from '../ui/Button';
@@ -143,7 +144,7 @@ const TargetForm = ({ products = [], paymentMethods = [], onSubmit }) => {
                 >
                   <div className="relative h-24 overflow-hidden">
                     {app.image ? (
-                      <img src={resolveImageUrl(app.image)} alt={app.name} className="h-full w-full object-cover transition duration-500 group-hover:scale-105" />
+                      <PrivateImage src={resolveImageUrl(app.image)} alt={app.name} className="h-full w-full object-cover transition duration-500 group-hover:scale-105" />
                     ) : (
                       <div className="flex h-full w-full items-center justify-center bg-black/30 text-[var(--color-primary)]">
                         <Target className="h-6 w-6" />

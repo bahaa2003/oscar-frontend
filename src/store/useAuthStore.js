@@ -212,6 +212,7 @@ const useAuthStore = create((set, get) => ({
         try {
           const response = await apiClient.auth.login(email, password);
           if (response?.requires2FA) {
+            writeStoredAuthState({token:null,user:null,isAuthenticated:false});
             set({
               user: null,
               token: null,
@@ -326,6 +327,11 @@ const useAuthStore = create((set, get) => ({
         });
         try {
           const response = await apiClient.auth.loginWithGoogle(options);
+          if (response?.requires2FA) {
+            writeStoredAuthState({token:null,user:null,isAuthenticated:false});
+            set({isLoading:false,isAuthenticated:false,token:null,user:null});
+            return {...response,ok:false};
+          }
           if (response?.redirectTo && !response?.user && !response?.token) {
             const callbackStatus = normalizeAccountStatus(response?.status);
 
@@ -347,6 +353,11 @@ const useAuthStore = create((set, get) => ({
               redirectTo: response.redirectTo,
               canAccessApp: false,
             };
+          }
+
+          if (!response?.token || !response?.user) {
+            writeStoredAuthState({ token: null, user: null, isAuthenticated: false });
+            throw new Error('Google sign-in did not return an active session.');
           }
 
           const outcome = buildAuthOutcome(response.user);

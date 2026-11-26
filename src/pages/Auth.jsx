@@ -294,6 +294,13 @@ const countryOptions = useMemo(() => {
     const handleGoogleCallback = async () => {
       googleSetupBlockingRef.current = true;
       const result = await loginWithGoogle();
+      if (result?.requires2FA) { googleSetupBlockingRef.current = false; setIsLogin(true); setTwoFactorChallenge(result); setTwoFactorCode(''); return; }
+      if (result?.error) {
+        googleSetupBlockingRef.current = false;
+        addToast(result.error, 'error');
+        window.history.replaceState({}, '', window.location.pathname);
+        return;
+      }
 
       if (
         GOOGLE_PROFILE_SETUP_ENABLED
@@ -335,7 +342,11 @@ const countryOptions = useMemo(() => {
       oauthHandledRef.current = false;
     };
 
-    handleGoogleCallback();
+    handleGoogleCallback().catch(error => {
+      googleSetupBlockingRef.current = false;
+      addToast(error?.message || 'Google login failed. Please restart login.', 'error');
+      window.history.replaceState({}, '', window.location.pathname);
+    });
   }, [addToast, dir, location.search, loginWithGoogle, navigate, t]);
 
   const validateForm = () => {
@@ -475,6 +486,8 @@ const countryOptions = useMemo(() => {
   };
 
   const consumeAuthResult = (result, { source = 'email', mode = 'login' } = {}) => {
+    // oauthProofOutcome: web and native Google share the same guarded outcomes.
+    if (result?.requires2FA) { setIsLogin(true); setTwoFactorChallenge(result); setTwoFactorCode(''); return; }
     if (!result) return;
 
     if (

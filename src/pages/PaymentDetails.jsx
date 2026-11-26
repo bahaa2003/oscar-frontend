@@ -1,3 +1,4 @@
+import { PrivateImage, PrivateAssetLink } from '../components/ui/PrivateAsset';
 import React, { useEffect, useMemo, useState } from 'react';
 import { motion } from 'framer-motion';
 import { AlertCircle, CheckCircle, Copy, Landmark, Loader, ReceiptText, ShieldCheck, WalletCards } from 'lucide-react';
@@ -407,7 +408,7 @@ const PaymentDetails = () => {
           <div className={`relative flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between ${isRTL ? 'sm:flex-row-reverse' : ''}`}>
             <div className={`flex min-w-0 items-center gap-3.5 ${isRTL ? 'flex-row-reverse' : ''}`}>
               {method.image ? (
-                <img
+                <PrivateImage
                   src={resolveImageUrl(method.image)}
                   alt={method.name}
                   loading="lazy"
