@@ -1449,7 +1449,8 @@ const normaliseProvider = (p) => {
     baseUrl: p.baseUrl || '',
     apiKey: effectiveToken,
     bearerToken: effectiveToken,
-    authType: effectiveToken ? 'bearer_token' : 'none',
+    authType: effectiveToken || p.hasApiToken ? 'bearer_token' : 'none',
+    hasApiToken: Boolean(effectiveToken || p.hasApiToken),
     supplierType: 'api',
     // Status
     isActive: p.isActive !== false,
@@ -1498,7 +1499,7 @@ const providerToBE = (fe) => {
 
   // API token: FE may store it in apiKey, bearerToken, or apiToken
   const token = fe.bearerToken || fe.apiKey || fe.apiToken;
-  if (token !== undefined) body.apiToken = token;
+  if (typeof token === 'string' && token.trim()) body.apiToken = token.trim();
 
   // Active status
   if (fe.isActive !== undefined) body.isActive = fe.isActive;

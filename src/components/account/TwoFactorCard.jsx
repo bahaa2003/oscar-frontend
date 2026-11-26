@@ -1,9 +1,8 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import { motion } from 'framer-motion';
-import { CheckCircle2, Loader2, Mail, ShieldAlert, AlertCircle } from 'lucide-react';
+import { CheckCircle2, Loader2, Mail, AlertCircle } from 'lucide-react';
 import Input from '../ui/Input';
 import OtpInput from './OtpInput';
-import ConfirmDialog from './ConfirmDialog';
 import { useToast } from '../ui/Toast';
 import { useLanguage } from '../../context/LanguageContext';
 import apiClient from '../../services/client';
@@ -36,17 +35,15 @@ const TwoFactorCard = ({ email, twoFactorEnabled = false, emailChangedPending = 
     () => ({
       title: isEnglish ? 'Two-Factor Authentication' : 'المصادقة الثنائية',
       description: isEnglish
-        ? 'Receive a one-time email code as an extra security check at sign in.'
-        : 'استلم رمز تحقق لمرة واحدة عبر بريدك الإلكتروني كخطوة أمان إضافية عند تسجيل الدخول.',
+        ? 'A one-time email code is required at every sign in to protect all accounts.'
+        : 'رمز البريد الإلكتروني مطلوب عند كل تسجيل دخول لحماية جميع الحسابات.',
       enabled: isEnglish ? 'Enabled' : 'مفعلة',
       disabled: isEnglish ? 'Disabled' : 'غير مفعلة',
       sendingCode: isEnglish ? 'Sending code' : 'جارٍ إرسال الكود',
       confirming: isEnglish ? 'Confirming' : 'جارٍ تأكيد التفعيل',
       codeSent: isEnglish ? 'Verification code sent' : 'تم إرسال كود التحقق',
       enableBtn: isEnglish ? 'Enable 2FA' : 'تفعيل المصادقة الثنائية',
-      disableBtn: isEnglish ? 'Disable 2FA' : 'إلغاء التفعيل',
       activated: isEnglish ? 'Two-factor authentication by email is enabled.' : 'تم تفعيل المصادقة الثنائية عبر البريد الإلكتروني.',
-      deactivated: isEnglish ? 'Two-factor authentication has been disabled.' : 'تم إلغاء تفعيل المصادقة الثنائية.',
       codeSentMessage: isEnglish ? 'We sent a 6-digit verification code to your email.' : 'أرسلنا كود تحقق مكونًا من 6 أرقام إلى بريدك الإلكتروني.',
       enableError: isEnglish ? 'Unable to send the 2FA verification code. Please try again.' : 'تعذر إرسال كود تفعيل المصادقة الثنائية. حاول مرة أخرى.',
       confirmError: isEnglish ? 'Invalid verification code. Check the latest email and try again.' : 'كود التحقق غير صحيح. تأكد من آخر رسالة في بريدك وحاول مرة أخرى.',
@@ -61,16 +58,6 @@ const TwoFactorCard = ({ email, twoFactorEnabled = false, emailChangedPending = 
       emailNotice: isEnglish
         ? 'Sign-in verification codes will be sent to'
         : 'سيتم إرسال رموز التحقق عند تسجيل الدخول إلى',
-      disableTitle: isEnglish ? 'Disable two-factor authentication?' : 'إلغاء تفعيل المصادقة الثنائية؟',
-      disableDesc: isEnglish
-        ? 'For security, confirm your current password before disabling 2FA.'
-        : 'لأمان حسابك، أدخل كلمة المرور الحالية قبل إلغاء التفعيل.',
-      currentPassword: isEnglish ? 'Current password' : 'كلمة المرور الحالية',
-      currentPasswordPlaceholder: isEnglish ? 'Enter your current password' : 'أدخل كلمة المرور الحالية',
-      passwordRequired: isEnglish ? 'Current password is required.' : 'كلمة المرور الحالية مطلوبة.',
-      cancel: isEnglish ? 'Cancel' : 'إلغاء',
-      confirmDisable: isEnglish ? 'Disable now' : 'إلغاء التفعيل الآن',
-      disableError: isEnglish ? 'Could not disable 2FA.' : 'تعذر إلغاء تفعيل المصادقة الثنائية.',
     }),
     [isEnglish]
   );
@@ -80,11 +67,6 @@ const TwoFactorCard = ({ email, twoFactorEnabled = false, emailChangedPending = 
   const [isConfirmingEnable, setIsConfirmingEnable] = useState(false);
   const [enableCode, setEnableCode] = useState('');
   const [feedback, setFeedback] = useState({ type: 'info', message: '' });
-  const [isDisableDialogOpen, setIsDisableDialogOpen] = useState(false);
-  const [disablePassword, setDisablePassword] = useState('');
-  const [disableRequestId, setDisableRequestId] = useState('');
-  const [disableOtp, setDisableOtp] = useState('');
-  const [isDisabling, setIsDisabling] = useState(false);
 
   const maskedEmail = useMemo(() => maskEmailForDisplay(email), [email]);
 
@@ -169,44 +151,7 @@ const TwoFactorCard = ({ email, twoFactorEnabled = false, emailChangedPending = 
     }
   };
 
-  const handleToggle = () => {
-    if (isEnabled) {
-      setDisablePassword('');
-      setDisableRequestId(''); setDisableOtp('');
-      setIsDisableDialogOpen(true);
-      return;
-    }
-
-    generateTwoFactor();
-  };
-
-  const disableTwoFactor = async () => {
-    if ((!disableRequestId && !disablePassword.trim()) || (disableRequestId && !/^\d{6}$/.test(disableOtp))) {
-      setFeedback({ type: 'error', message: text.passwordRequired });
-      return;
-    }
-
-    setIsDisabling(true);
-    try {
-      if (disableRequestId) await apiClient.auth.disableGoogleTwoFactor({requestId:disableRequestId,otp:disableOtp});
-      else await apiClient.auth.disableTwoFactor({ password: disablePassword });
-      setIsEnabled(false);
-      setStatus(STATUS.DISABLED);
-      setIsDisableDialogOpen(false);
-      setDisablePassword('');
-      updateUserSession({ twoFactorEnabled: false, isTwoFactorEnabled: false });
-      setFeedback({ type: 'success', message: text.deactivated });
-      addToast(text.deactivated, 'success');
-      await useAuthStore.getState().logout();
-      window.location.assign('/auth');
-    } catch (error) {
-      const message = getReadableErrorMessage(error, text.disableError, { language });
-      setFeedback({ type: 'error', message });
-      addToast(message, 'error');
-    } finally {
-      setIsDisabling(false);
-    }
-  };
+  const handleToggle = generateTwoFactor;
 
   return (
     <>
@@ -356,56 +301,24 @@ const TwoFactorCard = ({ email, twoFactorEnabled = false, emailChangedPending = 
           )}
 
           {/* Action Button */}
-          <motion.button
+          {!isEnabled && <motion.button
             whileHover={{ scale: 1.02 }}
             whileTap={{ scale: 0.98 }}
             type="button"
             onClick={handleToggle}
-            disabled={status === STATUS.SENDING_CODE || status === STATUS.CONFIRMING || isDisabling || emailChangedPending}
-            className={`flex w-full items-center justify-center gap-2 rounded-lg px-4 py-2.5 text-sm font-medium shadow-md transition-all ${
-              isEnabled
-                ? 'border border-red-300/60 bg-gradient-to-r from-red-500 to-rose-500 text-white hover:shadow-xl disabled:opacity-50 disabled:cursor-not-allowed'
-                : 'border border-green-300/60 bg-gradient-to-r from-green-500 to-emerald-500 text-white hover:shadow-xl disabled:opacity-50 disabled:cursor-not-allowed'
-            }`}
+            disabled={status === STATUS.SENDING_CODE || status === STATUS.CONFIRMING || emailChangedPending}
+            className="flex w-full items-center justify-center gap-2 rounded-lg border border-green-300/60 bg-gradient-to-r from-green-500 to-emerald-500 px-4 py-2.5 text-sm font-medium text-white shadow-md transition-all hover:shadow-xl disabled:cursor-not-allowed disabled:opacity-50"
           >
             {status === STATUS.SENDING_CODE ? (
               <Loader2 className="h-4 w-4 animate-spin" />
-            ) : isEnabled ? (
-              <ShieldAlert className="h-4 w-4" />
             ) : (
               <Mail className="h-4 w-4" />
             )}
-            <span>{isEnabled ? text.disableBtn : text.enableBtn}</span>
-          </motion.button>
+            <span>{text.enableBtn}</span>
+          </motion.button>}
         </div>
       </div>
 
-      {/* Disable Confirmation Dialog */}
-      <ConfirmDialog
-        open={isDisableDialogOpen}
-        title={text.disableTitle}
-        description={text.disableDesc}
-        confirmLabel={text.confirmDisable}
-        cancelLabel={text.cancel}
-        isLoading={isDisabling}
-        onConfirm={disableTwoFactor}
-        onCancel={() => !isDisabling && setIsDisableDialogOpen(false)}
-      >
-        <button type="button" disabled={isDisabling} className="my-3 rounded border px-3 py-2" onClick={async () => {
-          setIsDisabling(true);
-          try { const result=await apiClient.auth.requestGoogleMfaDisable(); setDisableRequestId(result.requestId); setDisableOtp(''); addToast('Confirmation code sent to your verified email.', 'success'); }
-          catch(error) { addToast(getReadableErrorMessage(error, 'Use your password, or retry the email confirmation for a Google account without a password.', {language}), 'error'); }
-          finally { setIsDisabling(false); }
-        }}>Google account without password: send confirmation code</button>
-        {disableRequestId && <Input label="Email code to disable MFA" value={disableOtp} onChange={event=>setDisableOtp(event.target.value.replace(/\D/g,'').slice(0,6))} inputMode="numeric" autoComplete="one-time-code" />}
-        <Input
-          type="password"
-          value={disablePassword}
-          onChange={(event) => setDisablePassword(event.target.value)}
-          label={text.currentPassword}
-          placeholder={text.currentPasswordPlaceholder}
-        />
-      </ConfirmDialog>
     </>
   );
 };

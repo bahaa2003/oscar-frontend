@@ -841,8 +841,8 @@ const AdminSuppliers = () => {
             </select>
           </div>
 
-          {form.authType === 'api_key' ? <Input label="مفتاح API" value={form.apiKey} onChange={(event) => setForm({ ...form, apiKey: event.target.value })} className={glowInputClass} /> : null}
-          {form.authType === 'bearer_token' ? <Input label="توكن Bearer" type="password" value={form.bearerToken} onChange={(event) => setForm({ ...form, bearerToken: event.target.value })} className={glowInputClass} /> : null}
+          {form.authType === 'api_key' ? <Input label="مفتاح API" type="password" autoComplete="new-password" placeholder={editing?.hasApiToken ? 'مفتاح محفوظ؛ اتركه فارغًا للإبقاء عليه' : ''} value={form.apiKey} onChange={(event) => setForm({ ...form, apiKey: event.target.value })} className={glowInputClass} /> : null}
+          {form.authType === 'bearer_token' ? <Input label="توكن Bearer" type="password" autoComplete="new-password" placeholder={editing?.hasApiToken ? 'توكن محفوظ؛ اتركه فارغًا للإبقاء عليه' : ''} value={form.bearerToken} onChange={(event) => setForm({ ...form, bearerToken: event.target.value })} className={glowInputClass} /> : null}
 
           {form.authType === 'basic_auth' ? (
             <div className="grid grid-cols-1 gap-2.5 md:grid-cols-2">
