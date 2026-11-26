@@ -283,12 +283,13 @@ const useAuthStore = create((set, get) => ({
         }
       },
 
-      verifyTwoFactor: async ({ tempToken, twoFactorToken, code }) => {
+      verifyTwoFactor: async ({ tempToken, twoFactorToken, oauthCookieChallenge, code }) => {
         set({ isLoading: true, error: null });
         try {
           const response = await apiClient.auth.verifyTwoFactor({
             tempToken: tempToken || twoFactorToken,
             twoFactorToken: tempToken || twoFactorToken,
+            oauthCookieChallenge,
             code,
           });
           const outcome = buildAuthOutcome(response.user);
@@ -326,6 +327,10 @@ const useAuthStore = create((set, get) => ({
         });
         try {
           const response = await apiClient.auth.loginWithGoogle(options);
+          if (response?.requires2FA) {
+            set({ user: null, token: null, isAuthenticated: false, isLoading: false, blockedStatus: null, blockedUser: null, profileLastLoadedAt: 0 });
+            return response;
+          }
           if (response?.redirectTo && !response?.user && !response?.token) {
             const callbackStatus = normalizeAccountStatus(response?.status);
 

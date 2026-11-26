@@ -24,12 +24,7 @@ import { resolveImageUrl } from '../utils/imageUrl';
 import { resolveUserAvatar } from '../utils/avatar';
 import { getAccountAccessRoute, normalizeAccountStatus } from '../utils/accountStatus';
 import { getDashboardPathForRole } from '../utils/navigation';
-import {
-  createGooglePkcePair,
-  storeGooglePkceAttempt,
-  consumeGooglePkceVerifier,
-  clearGooglePkceAttempt,
-} from '../utils/googlePkce';
+import { clearGooglePkceAttempt } from '../utils/googlePkce';
 
 const API_BASE = import.meta.env.VITE_API_BASE_URL || 'http://localhost:5000/api';
 
@@ -2037,11 +2032,11 @@ const realApi = {
       return { user, token };
     },
 
-    verifyTwoFactor: async ({ tempToken, twoFactorToken, code }) => {
-      const res = await http.post('/auth/verify-2fa', {
-        tempToken: tempToken || twoFactorToken,
-        code,
-      });
+    verifyTwoFactor: async ({ tempToken, twoFactorToken, oauthCookieChallenge = false, code }) => {
+      const body = { code };
+      const challengeToken = tempToken || twoFactorToken;
+      if (challengeToken) body.tempToken = challengeToken;
+      const res = await http.post('/auth/verify-2fa', body, { withCredentials: oauthCookieChallenge });
       const data = unwrap(res);
       const user = normaliseUser(data.user);
       const token = data.token || data.accessToken || null;
@@ -2069,103 +2064,44 @@ const realApi = {
       return unwrap(res);
     },
 
-    loginWithGoogle: async ({
-      referrerCode,
-      invitationCode,
-      referralCode,
-      oauthCode,
-      callbackStatus,
-      oauthError,
-      legacyToken,
-    } = {}) => {
-      // Google OAuth uses redirect flow — open the BE endpoint in the browser.
-      // The BE redirects back either with ?token= or ?status=pending.
-      // This method is called from FE after capturing the token from the redirect.
-      // We keep it compatible by parsing the token from the current URL if present.
+    loginWithGoogle: async ({ callbackStatus, oauthError } = {}) => {
       const params = new URLSearchParams(window.location.search);
-      const effectiveOAuthError = oauthError || params.get('oauth_error');
-      if (effectiveOAuthError) {
+      if (oauthError || params.get('oauth_error')) {
         clearGooglePkceAttempt();
         throw new Error('Google authentication failed. Please try again.');
       }
 
-      const effectiveStatus = normalizeAccountStatus(callbackStatus || params.get('status'));
-      const effectiveOAuthCode = String(oauthCode || params.get('oauth_code') || '').trim();
-      const effectiveLegacyToken = legacyToken || params.get('token');
-
-      if (effectiveOAuthCode) {
-        const codeVerifier = consumeGooglePkceVerifier();
-        if (!codeVerifier) {
-          throw new Error('Google sign-in session expired. Please try again.');
-        }
-
-        const res = await http.post('/auth/google/exchange', {
-          code: effectiveOAuthCode,
-          codeVerifier,
-        });
-        const data = unwrap(res);
-        const user = normaliseUser(data.user);
-        const token = data.token || data.accessToken || null;
+      const status = callbackStatus || params.get('status');
+      if (status === 'complete') {
+        const handoff = unwrap(await http.post('/auth/oauth-session', {}, { withCredentials: true }));
+        const token = handoff?.token || null;
+        if (!token) throw new Error('Google sign-in handoff expired. Please sign in again.');
         setStoredAuthTokens(token, null);
-        return { user, token };
-      }
-
-      if (effectiveLegacyToken) {
-        clearGooglePkceAttempt();
-        // The OSCAR Backend callback currently redirects with a short-lived
-        // login JWT in `?token=`. Consume that supported callback contract,
-        // remove it from browser history immediately, then load the profile.
-        // Without this branch the frontend rejects every successful Google
-        // callback even though Google and the Backend authenticated correctly.
         try {
-          const callbackUrl = new URL(window.location.href);
-          callbackUrl.searchParams.delete('token');
-          window.history.replaceState(window.history.state, '', `${callbackUrl.pathname}${callbackUrl.search}${callbackUrl.hash}`);
-        } catch {
-          // URL cleanup is best-effort; authentication still proceeds.
-        }
-
-        setStoredAuthTokens(effectiveLegacyToken, null);
-        try {
-          const profileResponse = await http.get('/me', { _skipPermissionRecovery: true });
-          const profile = unwrap(profileResponse);
+          const profile = unwrap(await http.get('/me', { _skipPermissionRecovery: true }));
           const user = normaliseUser(profile?.user || profile);
           if (!user) throw new Error('Google sign-in succeeded, but the account profile could not be loaded.');
-          return { user, token: effectiveLegacyToken };
+          return { user, token };
         } catch (error) {
           clearStoredSession();
           throw error;
         }
       }
 
+      if (status === 'requires-2fa') {
+        clearStoredSession();
+        return { requires2FA: true, oauthCookieChallenge: true, user: null, token: null };
+      }
+
+      const effectiveStatus = normalizeAccountStatus(status);
       if (effectiveStatus) {
         clearGooglePkceAttempt();
-        return {
-          user: null,
-          token: null,
-          status: effectiveStatus,
-          redirectTo: getAccountAccessRoute(effectiveStatus),
-          canAccessApp: false,
-        };
+        return { user: null, token: null, status: effectiveStatus, redirectTo: getAccountAccessRoute(effectiveStatus), canAccessApp: false };
       }
 
-      {
-        const canonicalReferrerCode = String(
-          referrerCode || invitationCode || referralCode || ''
-        ).trim().toUpperCase();
-        const pkce = await createGooglePkcePair();
-        storeGooglePkceAttempt({ verifier: pkce.verifier, createdAt: pkce.createdAt });
-        const query = new URLSearchParams({
-          codeChallenge: pkce.challenge,
-          codeChallengeMethod: pkce.method,
-        });
-        if (canonicalReferrerCode) query.set('referrerCode', canonicalReferrerCode);
-        window.location.href = `${API_BASE}/auth/google?${query.toString()}`;
-        return new Promise(() => { });
-      }
-      // Token captured from callback redirect — fetch profile
+      window.location.href = `${API_BASE}/auth/google`;
+      return new Promise(() => { });
     },
-
     resendVerification: async (email) => {
       const res = await http.post('/auth/resend-verification', {
         email: String(email || '').trim(),

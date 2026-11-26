@@ -294,6 +294,12 @@ const countryOptions = useMemo(() => {
     const handleGoogleCallback = async () => {
       googleSetupBlockingRef.current = true;
       const result = await loginWithGoogle();
+      if (result?.requires2FA) {
+        googleSetupBlockingRef.current = false;
+        setTwoFactorChallenge(result);
+        setTwoFactorCode('');
+        return;
+      }
 
       if (
         GOOGLE_PROFILE_SETUP_ENABLED
@@ -638,13 +644,14 @@ const countryOptions = useMemo(() => {
 
   const handleTwoFactorSubmit = async () => {
     const tempToken = twoFactorChallenge?.tempToken || twoFactorChallenge?.twoFactorToken;
-    if (!tempToken || twoFactorCode.length !== 6) {
+    if ((!tempToken && !twoFactorChallenge?.oauthCookieChallenge) || twoFactorCode.length !== 6) {
       addToast('كود التحقق غير مكتمل: أدخل الكود المرسل إلى بريدك الإلكتروني.', 'error');
       return;
     }
 
     const result = await verifyTwoFactor({
       tempToken,
+      oauthCookieChallenge: twoFactorChallenge?.oauthCookieChallenge,
       code: twoFactorCode,
     });
 
