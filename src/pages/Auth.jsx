@@ -352,7 +352,11 @@ const countryOptions = useMemo(() => {
   const validateForm = () => {
     const nextErrors = {};
     const emailError = validateEmail(email);
-    const passwordError = validatePassword(password);
+    // Only enforce new-password complexity/min-length policy on registration,
+    // never on login (existing users may have older passwords < 12 chars).
+    const passwordError = isLogin
+      ? (!password ? 'كلمة المرور مطلوبة' : null)
+      : validatePassword(password);
 
     if (emailError) nextErrors.email = emailError;
     if (passwordError) nextErrors.password = passwordError;
