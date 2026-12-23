@@ -22,7 +22,9 @@ const AccessDeniedFallback = () => (
   </div>
 );
 
-const ProtectedRoute = ({ children, roles = [], permission = null }) => {
+const ProtectedRoute = (props) => {
+  const { children, roles = [], permission } = props;
+  const hasPermissionProp = Object.prototype.hasOwnProperty.call(props, 'permission');
   const { user, isAuthenticated, blockedStatus } = useAuthStore();
   const location = useLocation();
   const normalizedStatus = normalizeAccountStatus(user?.status || blockedStatus);
@@ -59,7 +61,9 @@ const ProtectedRoute = ({ children, roles = [], permission = null }) => {
     return redirectOnDenied();
   }
 
-  if (!hasPermission(user, permission)) {
+  // Only check permission when the route explicitly passes a `permission` prop.
+  // Passing `permission={PERMISSIONS.UNDEFINED}` still fails closed.
+  if (hasPermissionProp && !hasPermission(user, permission)) {
     return redirectOnDenied();
   }
 
