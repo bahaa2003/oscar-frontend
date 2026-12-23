@@ -1,5 +1,4 @@
 import { create } from 'zustand';
-import { mockOrders } from '../data/mockData';
 import apiClient from '../services/client';
 import useNotificationStore from './useNotificationStore';
 import useAuthStore from './useAuthStore';
@@ -7,7 +6,8 @@ import useAdminStore from './useAdminStore';
 import useMediaStore from './useMediaStore';
 import { getManualOrderStatusLabel, isManualStatusEditableOrder, normalizeManualOrderStatus } from '../utils/orders';
 
-const dataProvider = (import.meta.env.VITE_DATA_PROVIDER || 'mock').toLowerCase();
+const mockOrders = [];
+const dataProvider = (import.meta.env.VITE_DATA_PROVIDER || 'real').toLowerCase();
 const isRealProvider = dataProvider === 'real';
 const fetchedOrderScopesThisSession = new Set();
 
@@ -376,7 +376,9 @@ const useOrderStore = create((set, get) => ({
             throw err;
           }
 
-          console.error('Order submission error details:', err, err?.response?.data);
+          if (import.meta.env.DEV) {
+            console.error('Order submission error:', err?.code || err?.message);
+          }
           throw err;
         }
       },

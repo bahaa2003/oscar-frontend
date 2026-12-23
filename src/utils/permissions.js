@@ -20,6 +20,9 @@ export const PERMISSIONS = {
   CONFIRM_TARGET_REQUESTS: 'CONFIRM_TARGET_REQUESTS',
   CUSTOMERS: 'VIEW_CUSTOMERS',
   ACTIVITY_LOGS: 'VIEW_ACTIVITY_LOGS',
+  ADMIN_USER_TRANSACTIONS: 'VIEW_USER_TRANSACTIONS',
+  ADMIN_SUPERVISORS: 'MANAGE_SUPERVISORS',
+  ADMIN_REFERRALS: 'MANAGE_REFERRALS',
 };
 
 const LEGACY_PERMISSION_ALIASES = {
@@ -152,7 +155,8 @@ export const normalizePermissions = (permissions) => (
 );
 
 export const hasPermission = (user, permission) => {
-  if (!permission) return true;
+  // OSC-004: Fail closed when permission key is missing/undefined.
+  if (!permission || typeof permission !== 'string') return false;
   if (isAdminRole(user?.role)) return true;
   const normalizedPermission = LEGACY_PERMISSION_ALIASES[permission] || permission;
   return normalizePermissions(user?.permissions).includes(normalizedPermission);

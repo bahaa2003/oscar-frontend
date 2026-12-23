@@ -452,6 +452,24 @@ const flushRefreshQueue = (error, token) => {
 // ─── Request interceptor: attach JWT ─────────────────────────────────────────
 
 http.interceptors.request.use((config) => {
+  // OSC-010: Guard every outgoing relative API path against path traversal,
+  // fragment injection, and absolute-URL override attacks.
+  if (typeof config.url === 'string') {
+    const rawUrl = config.url;
+    const [pathPart] = rawUrl.split('?');
+    if (
+      /^[a-z][a-z0-9+.-]*:/i.test(rawUrl)
+      || rawUrl.startsWith('//')
+      || pathPart.includes('#')
+      || pathPart.includes('\\')
+      || pathPart.includes('\0')
+      || /(^|\/)\.\.(\/|$)/.test(pathPart)
+      || /%2e%2e/i.test(pathPart)
+    ) {
+      return Promise.reject(new Error('Invalid or unsafe API request path.'));
+    }
+  }
+
   // Stable per-request identity is retained if this request is retried.
   if (['post', 'put', 'patch', 'delete'].includes(String(config.method || '').toLowerCase())) {
     config.headers = config.headers || {};
@@ -3128,12 +3146,39 @@ const realApi = {
      */
     resetPassword: async (userId, _actorContext, nextPassword = '') => {
       const explicitPassword = String(nextPassword || '').trim();
-      const selectedPassword = explicitPassword || Array.from(
-        { length: 12 },
-        () => 'ABCDEFGHJKLMNPQRSTUVWXYZabcdefghjkmnpqrstuvwxyz23456789'[Math.floor(Math.random() * 54)]
-      ).join('');
+      const generateSecurePassword = (length = 14) => {
+        const upper = 'ABCDEFGHJKLMNPQRSTUVWXYZ';
+        const lower = 'abcdefghjkmnpqrstuvwxyz';
+        const digits = '23456789';
+        const alphabet = `${upper}${lower}${digits}`;
+        const randomIndex = (max) => {
+          const limit = Math.floor(0x100000000 / max) * max;
+          const buf = new Uint32Array(1);
+          let val;
+          do {
+            crypto.getRandomValues(buf);
+            val = buf[0];
+          } while (val >= limit);
+          return val % max;
+        };
+        const chars = [
+          upper[randomIndex(upper.length)],
+          lower[randomIndex(lower.length)],
+          digits[randomIndex(digits.length)],
+        ];
+        while (chars.length < length) {
+          chars.push(alphabet[randomIndex(alphabet.length)]);
+        }
+        for (let i = chars.length - 1; i > 0; i -= 1) {
+          const j = randomIndex(i + 1);
+          [chars[i], chars[j]] = [chars[j], chars[i]];
+        }
+        return chars.join('');
+      };
+      const selectedPassword = explicitPassword || generateSecurePassword(14);
 
-      const res = await http.post(`/admin/users/${userId}/reset-password`, { password: selectedPassword });
+      const safeUserId = encodeURIComponent(String(userId || '').trim());
+      const res = await http.post(`/admin/users/${safeUserId}/reset-password`, { password: selectedPassword });
       const user = normaliseUser(unwrap(res)?.user || unwrap(res));
       return { user, temporaryPassword: selectedPassword };
     },
@@ -3481,84 +3526,46 @@ const realApi = {
         orderFieldsValues: hasOrderFieldsValues ? orderFieldsValues : undefined,
       });
 
-      const legacyBody = stripUndefined({
-        ...body,
-        id: orderData.id,
-        productName: orderData.productName,
-        productNameAr: orderData.productNameAr,
-        playerId,
-        orderFields: hasOrderFieldsValues ? orderFieldsValues : undefined,
-        customerInput: orderData.customerInput || (hasOrderFieldsValues ? { values: orderFieldsValues } : undefined),
-        quantitySnapshot: orderData.quantitySnapshot,
-        status: orderData.status,
-        timestamp: orderData.timestamp,
-        createdAt: orderData.createdAt,
-      });
+      // OSC-005: Use a single canonical write endpoint with no multi-endpoint
+      // retry fallback, strip untrusted client-side fields, and bind a single
+      // consistent Idempotency-Key per checkout submission.
+      const endpoint = (
+        Boolean(orderData?.preferLegacyOrderEndpoint) && !Boolean(orderData?.preferCustomerOrderEndpoint)
+      )
+        ? '/orders'
+        : '/me/orders';
 
-      const preferCustomer = Boolean(orderData?.preferCustomerOrderEndpoint);
-      const preferLegacy = Boolean(orderData?.preferLegacyOrderEndpoint) && !preferCustomer;
-      const requestPlan = preferCustomer
-        ? [
-            { endpoint: '/me/orders', body },
-            { endpoint: '/orders', body: legacyBody },
-          ]
-        : preferLegacy
-        ? [
-            { endpoint: '/orders', body: legacyBody },
-            { endpoint: '/me/orders', body },
-          ]
-        : isAdmin()
-          ? [
-              { endpoint: '/orders', body: legacyBody },
-              { endpoint: '/me/orders', body },
-            ]
-          : [
-              { endpoint: '/me/orders', body },
-              { endpoint: '/orders', body: legacyBody },
-            ];
-      const requestConfig = orderData?.idempotencyKey
-        ? { headers: { 'Idempotency-Key': String(orderData.idempotencyKey) } }
-        : undefined;
-      let lastError = null;
+      const idempotencyKey = String(
+        orderData?.idempotencyKey
+        || (typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function'
+          ? crypto.randomUUID()
+          : `ord-${Date.now()}-${Math.random().toString(36).slice(2, 10)}`)
+      );
 
-      for (const request of requestPlan) {
-        try {
-          const res = await http.post(request.endpoint, request.body, requestConfig);
-          // If we reach here, the HTTP call returned a 2xx — the order was created.
-          // Parse defensively so a normalisation hiccup never masks a successful creation.
-          try {
-            const data = unwrap(res);
-            return { order: normaliseOrder(data?.order || data), updatedBalance: (data?.updatedBalance ?? data?.order?.updatedBalance ?? res.data?.updatedBalance) };
-          } catch (_parseError) {
-            // Normalisation failed, but the order WAS created. Return raw data.
-            const raw = res.data?.data?.order || res.data?.data || res.data?.order || res.data || {};
-            return {
-              order: {
-                id: raw._id || raw.id || `ord-${Date.now()}`,
-                status: (raw.status || 'pending').toLowerCase(),
-                ...raw,
-              },
-              updatedBalance: raw.updatedBalance,
-            };
-          }
-        } catch (error) {
-          const errorCode = String(error?.code || error?.response?.data?.code || error?.data?.code || '').toUpperCase();
-          const errorMessage = String(error?.userMessage || error?.response?.data?.message || error?.data?.message || error?.message || '');
+      const requestConfig = {
+        headers: { 'Idempotency-Key': idempotencyKey },
+      };
 
-          if (
-            errorCode === 'QUOTA_EXCEEDED'
-            || errorMessage.includes('الكوتا')
-            || errorMessage.toLowerCase().includes('quota exceeded')
-          ) {
-            throw error;
-          }
-
-          // HTTP-level error (4xx/5xx) — try the next endpoint.
-          lastError = error;
-        }
+      const res = await http.post(endpoint, body, requestConfig);
+      // If we reach here, the HTTP call returned a 2xx — the order was created.
+      // Parse defensively so a normalisation hiccup never masks a successful creation.
+      try {
+        const data = unwrap(res);
+        return {
+          order: normaliseOrder(data?.order || data),
+          updatedBalance: (data?.updatedBalance ?? data?.order?.updatedBalance ?? res.data?.updatedBalance),
+        };
+      } catch (_parseError) {
+        const raw = res.data?.data?.order || res.data?.data || res.data?.order || res.data || {};
+        return {
+          order: {
+            id: raw._id || raw.id || `ord-${Date.now()}`,
+            status: (raw.status || 'pending').toLowerCase(),
+            ...raw,
+          },
+          updatedBalance: raw.updatedBalance,
+        };
       }
-
-      throw lastError || new Error('Unable to create order.');
     },
 
     /**

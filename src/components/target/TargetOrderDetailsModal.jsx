@@ -151,7 +151,7 @@ const TargetOrderDetailsModal = ({
               <PrivateAssetLink
                 href={proofUrl}
                 target="_blank"
-                rel="noreferrer"
+                rel="noopener noreferrer"
                 className="text-xs font-bold text-[var(--color-primary)] hover:underline"
               >
                 فتح الصورة

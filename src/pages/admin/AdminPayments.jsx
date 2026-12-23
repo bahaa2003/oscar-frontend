@@ -653,7 +653,7 @@ const AdminPayments = () => {
                 <PrivateAssetLink
                   href={selectedRequest.proofImage}
                   target="_blank"
-                  rel="noreferrer"
+                  rel="noopener noreferrer"
                   className="inline-flex mt-2 text-sm text-indigo-600 hover:text-indigo-700"
                 >
                   فتح الصورة بحجم كامل
@@ -706,7 +706,7 @@ const AdminPayments = () => {
           <div className="flex justify-end gap-2">
             <Button variant="ghost" onClick={() => { setIsReceiptModalOpen(false); setReceiptPreviewUrl(null); }}>إغلاق</Button>
             {receiptPreviewUrl && (
-              <PrivateAssetLink href={receiptPreviewUrl} target="_blank" rel="noreferrer">
+              <PrivateAssetLink href={receiptPreviewUrl} target="_blank" rel="noopener noreferrer">
                 <Button>فتح بحجم كامل</Button>
               </PrivateAssetLink>
             )}

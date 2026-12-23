@@ -1,8 +1,9 @@
 import { create } from 'zustand';
-import { mockProducts, mockCategories } from '../data/mockData';
 import apiClient from '../services/client';
 
-const dataProvider = (import.meta.env.VITE_DATA_PROVIDER || 'mock').toLowerCase();
+const mockProducts = [];
+const mockCategories = [];
+const dataProvider = (import.meta.env.VITE_DATA_PROVIDER || 'real').toLowerCase();
 const isRealProvider = dataProvider === 'real';
 
 const MEDIA_CACHE_KEY = 'oscar:media-cache:v1';

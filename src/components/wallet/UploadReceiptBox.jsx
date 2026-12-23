@@ -13,7 +13,8 @@ const UploadReceiptBox = ({ onFileUpload }) => {
   const [error, setError] = useState('');
   const fileInputRef = useRef(null);
 
-  const allowedTypes = ['image/jpeg', 'image/jpg', 'image/png', 'image/gif', 'image/webp', 'image/svg+xml', 'image/bmp'];
+  // OSC-008: Allow raster images only (block image/svg+xml) and cap size at 5 MB.
+  const allowedTypes = ['image/jpeg', 'image/jpg', 'image/png', 'image/webp'];
   const maxSize = 5 * 1024 * 1024;
 
   const validateFile = (file) => {
@@ -90,7 +91,7 @@ const UploadReceiptBox = ({ onFileUpload }) => {
             <input
               ref={fileInputRef}
               type="file"
-              accept="image/*"
+              accept="image/jpeg,image/png,image/webp"
               onChange={handleFileInputChange}
               className="hidden"
             />

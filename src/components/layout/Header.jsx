@@ -94,8 +94,9 @@ const Header = ({ toggleSidebar }) => {
     if (!user?.id) return undefined;
     void loadUnreadCount().catch(() => {});
     const timer = setInterval(() => {
+      if (typeof document !== 'undefined' && document.visibilityState === 'hidden') return;
       void loadUnreadCount().catch(() => {});
-    }, 30000);
+    }, 60000);
     return () => clearInterval(timer);
   }, [loadUnreadCount, user?.id]);
 

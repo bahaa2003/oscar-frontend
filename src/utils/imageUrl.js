@@ -25,13 +25,25 @@ const BACKEND_ORIGIN = API_BASE.replace(/\/api\/?$/, '');
  * @param {string|null|undefined} path - Relative path, absolute URL, or falsy
  * @returns {string} A fully-qualified URL or empty string
  */
+const SAFE_IMAGE_DATA_URI_RE = /^data:image\/(png|jpeg|jpg|webp|gif);base64,[a-z0-9+/=\s]+$/i;
+
 export const resolveImageUrl = (path) => {
   if (!path) return '';
   const trimmed = String(path).trim();
   if (!trimmed) return '';
 
-  // Already absolute, data URI, or browser object URL — return as-is
-  if (trimmed.startsWith('http://') || trimmed.startsWith('https://') || trimmed.startsWith('data:') || trimmed.startsWith('blob:')) {
+  // OSC-015: Restrict data: URIs strictly to safe raster image types (block data:text/html, data:image/svg+xml).
+  if (/^data:/i.test(trimmed)) {
+    return SAFE_IMAGE_DATA_URI_RE.test(trimmed) ? trimmed : '';
+  }
+
+  // Block javascript:/vbscript: schemes
+  if (/^(javascript|vbscript):/i.test(trimmed)) {
+    return '';
+  }
+
+  // Already absolute HTTP(S) or browser object URL — return as-is
+  if (trimmed.startsWith('http://') || trimmed.startsWith('https://') || trimmed.startsWith('blob:')) {
     return trimmed;
   }
 

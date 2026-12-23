@@ -1,14 +1,15 @@
-const provider = (import.meta.env.VITE_DATA_PROVIDER || 'mock').toLowerCase();
+const provider = (import.meta.env.VITE_DATA_PROVIDER || 'real').toLowerCase();
 let apiModulePromise = null;
 
 const loadRealApi = () => import('./realApi');
-const loadMockApi = () => import('./mockApi');
 
 const loadApiModule = () => {
   if (!apiModulePromise) {
-    apiModulePromise = provider === 'real'
-      ? loadRealApi()
-      : loadMockApi();
+    if (import.meta.env.DEV && provider === 'mock') {
+      apiModulePromise = import('./mockApi');
+    } else {
+      apiModulePromise = loadRealApi();
+    }
   }
 
   return apiModulePromise.then((module) => module.default);

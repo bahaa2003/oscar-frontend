@@ -149,7 +149,7 @@ const AboutUsPage = () => {
               <a
                 href={whatsappLink}
                 target="_blank"
-                rel="noreferrer"
+                rel="noopener noreferrer"
                 className="mt-3 inline-flex h-11 w-full items-center justify-center gap-2 rounded-full border border-emerald-400/45 bg-[linear-gradient(135deg,#22c55e,#16a34a)] px-4 text-sm font-extrabold text-white shadow-[0_18px_34px_-22px_rgba(34,197,94,0.9)] transition-all hover:-translate-y-0.5 sm:w-auto"
               >
                 <MessageCircle className="h-4.5 w-4.5" />

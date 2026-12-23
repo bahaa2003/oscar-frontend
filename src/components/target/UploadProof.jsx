@@ -13,8 +13,11 @@ const UploadProof = ({ value, onChange, label = 'إثبات التحويل' }) =
   const inputRef = useRef(null);
   const [isDragging, setIsDragging] = useState(false);
 
+  const ALLOWED_PROOF_TYPES = new Set(['image/jpeg', 'image/jpg', 'image/png', 'image/webp']);
+  const MAX_PROOF_SIZE_BYTES = 5 * 1024 * 1024;
+
   const handleFile = async (file) => {
-    if (!file || !file.type.startsWith('image/')) return;
+    if (!file || !ALLOWED_PROOF_TYPES.has(file.type) || file.size > MAX_PROOF_SIZE_BYTES) return;
     const preview = await readFileAsDataUrl(file);
     onChange({ file, fileName: file.name, preview });
   };
@@ -79,7 +82,7 @@ const UploadProof = ({ value, onChange, label = 'إثبات التحويل' }) =
         <input
           ref={inputRef}
           type="file"
-          accept="image/*"
+          accept="image/jpeg,image/png,image/webp"
           className="hidden"
           onChange={(event) => handleFile(event.target.files?.[0])}
         />

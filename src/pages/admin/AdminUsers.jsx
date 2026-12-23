@@ -844,8 +844,9 @@ const AdminUsers = () => {
       return;
     }
     const nextPassword = String(manualPassword || '').trim();
-    if (nextPassword.length < 8) {
-      addToast('كلمة المرور يجب أن تكون 8 أحرف على الأقل.', 'error');
+    const byteLength = typeof TextEncoder !== 'undefined' ? new TextEncoder().encode(nextPassword).length : nextPassword.length;
+    if (nextPassword.length < 12 || byteLength > 72 || !/^(?=.*[a-z])(?=.*[A-Z])(?=.*\d)/.test(nextPassword)) {
+      addToast('كلمة المرور يجب أن تكون 12 حرفًا على الأقل (وبحد أقصى 72 بايت) وتحتوي على حرف كبير وصغير ورقم.', 'error');
       return;
     }
 

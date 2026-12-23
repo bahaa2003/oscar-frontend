@@ -1,12 +1,12 @@
 import { create } from 'zustand';
-import { mockUsers } from '../data/mockData';
 import apiClient from '../services/client';
 import useNotificationStore from './useNotificationStore';
 import useGroupStore from './useGroupStore';
 import { normalizeAccountStatus } from '../utils/accountStatus';
 import { normalizeMoneyAmount } from '../utils/money';
 
-const dataProvider = (import.meta.env.VITE_DATA_PROVIDER || 'mock').toLowerCase();
+const mockUsers = [];
+const dataProvider = (import.meta.env.VITE_DATA_PROVIDER || 'real').toLowerCase();
 const isRealProvider = dataProvider === 'real';
 let hasFetchedAdminUsersFromBackendThisSession = false;
 let hasFetchedAdminWalletsFromBackendThisSession = false;

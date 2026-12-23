@@ -67,7 +67,7 @@ const ADMIN_PANEL_ROLES = [...ADMIN_ROLES, ...SUPERVISOR_ROLES];
 
 const RouteLoader = () => null;
 
-const MAINTENANCE_REFRESH_MS = 5000;
+const MAINTENANCE_REFRESH_MS = 30000;
 
 const MaintenanceController = ({ children }) => {
   const location = useLocation();
@@ -78,6 +78,7 @@ const MaintenanceController = ({ children }) => {
   useEffect(() => {
     let active = true;
     const refresh = async () => {
+      if (typeof document !== 'undefined' && document.visibilityState === 'hidden') return;
       try {
         const status = await apiClient.maintenance.getStatus();
         if (active) setMaintenance({ enabled: status?.enabled === true, canBypass: status?.canBypass === true });
@@ -423,11 +424,10 @@ const AnimatedAppRoutes = () => {
             </ProtectedRoute>
           )}
         />
-        <Route path="/admin/referrals" element={<Navigate to="/admin" replace />} />
         <Route
           path="/admin/referrals"
           element={(
-            <ProtectedRoute roles={ADMIN_PANEL_ROLES}>
+            <ProtectedRoute roles={ADMIN_PANEL_ROLES} permission={PERMISSIONS.ADMIN_REFERRALS}>
               {renderSuspended(<AdminReferrals />)}
             </ProtectedRoute>
           )}

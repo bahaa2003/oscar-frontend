@@ -174,7 +174,7 @@ const TargetRequestsReviewSection = ({
                       <a
                         href={request.proofImage}
                         target="_blank"
-                        rel="noreferrer"
+                        rel="noopener noreferrer"
                         className="inline-flex h-7 items-center justify-center rounded-lg border border-[color:rgb(var(--color-primary-rgb)/0.28)] px-2.5 text-[10px] font-bold text-[var(--color-primary)] transition hover:bg-[color:rgb(var(--color-primary-rgb)/0.08)]"
                       >
                         {isArabic ? 'عرض الإيصال' : 'View proof'}
