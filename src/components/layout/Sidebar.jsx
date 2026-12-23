@@ -249,7 +249,7 @@ const Sidebar = ({ isOpen, setIsOpen, isMobile, headerBarHeight = 0 }) => {
   const filteredNavItems = useMemo(() => navItems.filter((item) => (
     item.enabled !== false
     && hasRequiredRole(user?.role || 'customer', item.roles)
-    && hasPermission(user, item.permission)
+    && (!Object.prototype.hasOwnProperty.call(item, 'permission') || hasPermission(user, item.permission))
   )), [navItems, user]);
   const navSections = useMemo(() => {
     const sections = [
@@ -530,15 +530,6 @@ const Sidebar = ({ isOpen, setIsOpen, isMobile, headerBarHeight = 0 }) => {
           </div>
 
           <div className={cn('relative z-10 px-4 pb-5 pt-1', !isExpanded && 'px-3')}>
-            <button
-              type="button"
-              onClick={handleLogoutClick}
-              className={cn('oscar-sidebar-logout-pill w-full', !isExpanded && 'is-icon-only')}
-              aria-label={dir === 'rtl' ? 'تسجيل الخروج' : 'Logout'}
-            >
-              <LogOut className="h-5 w-5" />
-              {isExpanded && <span>{dir === 'rtl' ? 'تسجيل الخروج' : 'Logout'}</span>}
-            </button>
             <div className={cn(
               'mt-2 flex min-h-12 items-center justify-between gap-2 rounded-2xl border border-[color:rgb(var(--color-border-rgb)/0.58)] bg-[linear-gradient(135deg,rgb(var(--color-primary-rgb)/0.08),rgb(var(--color-card-rgb)/0.72))] px-2.5 py-1.5 shadow-[var(--shadow-subtle)]',
               !isExpanded && 'justify-center px-1.5'
