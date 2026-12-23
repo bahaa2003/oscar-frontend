@@ -495,22 +495,38 @@ const useAuthStore = create((set, get) => ({
 
       logout: async () => {
         profileRefreshRequest = null;
-        set({
-          user: null,
-          token: null,
-          isAuthenticated: false,
-          isLoading: false,
-          error: null,
-          blockedStatus: null,
-          blockedUser: null,
-          profileLastLoadedAt: 0,
-        });
-        clearStoredAuthState();
+        const currentUserId = get()?.user?.id || get()?.user?._id || null;
 
+        // OSC-003: Send backend logout request BEFORE clearing local auth token
+        // so the Authorization Bearer header / refresh token is revoked server-side.
         try {
           await apiClient.auth.logout?.();
         } catch {
-          // Frontend state reset above remains the primary guard.
+          // Local cleanup in finally still guarantees client session termination.
+        } finally {
+          set({
+            user: null,
+            token: null,
+            isAuthenticated: false,
+            isLoading: false,
+            error: null,
+            blockedStatus: null,
+            blockedUser: null,
+            profileLastLoadedAt: 0,
+          });
+          clearStoredAuthState();
+
+          // OSC-016: Clear AI assistant chat history from localStorage on logout.
+          try {
+            if (typeof window !== 'undefined' && window.localStorage) {
+              window.localStorage.removeItem('oscar-ai-assistant-history-v1');
+              if (currentUserId) {
+                window.localStorage.removeItem(`oscar-ai-assistant-history-v1:${currentUserId}`);
+              }
+            }
+          } catch {
+            // Ignore storage access errors.
+          }
         }
       },
 

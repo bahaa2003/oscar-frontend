@@ -10,6 +10,12 @@ const __dirname = dirname(__filename);
 
 export default defineConfig(({ mode }) => {
   const env = loadEnv(mode, '.', '');
+  const dataProvider = (env.VITE_DATA_PROVIDER || 'real').trim().toLowerCase();
+  if (mode === 'production' && dataProvider !== 'real') {
+    throw new Error(
+      `Security gate (OSC-001): Production build requires VITE_DATA_PROVIDER=real (got "${env.VITE_DATA_PROVIDER || ''}").`
+    );
+  }
   const buildId = env.VITE_OSCAR_BUILD_ID
     || env.VITE_APP_VERSION
     || env.RENDER_GIT_COMMIT

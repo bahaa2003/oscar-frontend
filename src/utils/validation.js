@@ -16,7 +16,11 @@ export const validateEmail = (email) => {
 
 export const validatePassword = (password) => {
   if (!password) return 'كلمة المرور مطلوبة';
-  if (password.length < 8) return 'كلمة المرور يجب أن تكون 8 أحرف على الأقل';
+  if (password.length < 12) return 'كلمة المرور يجب أن تكون 12 حرفًا على الأقل';
+  const byteLength = typeof TextEncoder !== 'undefined'
+    ? new TextEncoder().encode(password).length
+    : password.length;
+  if (byteLength > 72) return 'كلمة المرور يجب ألا تتجاوز 72 بايت';
   if (!/[A-Z]/.test(password)) return 'كلمة المرور يجب أن تحتوي على حرف كبير واحد على الأقل';
   if (!/[a-z]/.test(password)) return 'كلمة المرور يجب أن تحتوي على حرف صغير واحد على الأقل';
   if (!/[0-9]/.test(password)) return 'كلمة المرور يجب أن تحتوي على رقم واحد على الأقل';

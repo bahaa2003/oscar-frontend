@@ -1,8 +1,8 @@
 import { create } from 'zustand';
-import { mockGroups } from '../data/mockData';
 import apiClient from '../services/client';
 
-const dataProvider = (import.meta.env.VITE_DATA_PROVIDER || 'mock').toLowerCase();
+const mockGroups = [];
+const dataProvider = (import.meta.env.VITE_DATA_PROVIDER || 'real').toLowerCase();
 const isRealProvider = dataProvider === 'real';
 let hasFetchedGroupsFromBackendThisSession = false;
 

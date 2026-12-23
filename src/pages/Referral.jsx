@@ -54,7 +54,7 @@ const copyText = async (value) => {
 };
 
 const createSevenLetterCode = (value) => {
-  const source = String(value || 'KANZCOINS').trim().toUpperCase();
+  const source = String(value || 'OSCARSTORE').trim().toUpperCase();
   const lettersOnly = source.replace(/[^A-Z]/g, '');
 
   if (lettersOnly.length === 7) return lettersOnly;
@@ -81,28 +81,12 @@ const getPublicAppUrl = () => {
   return (configuredUrl || currentOrigin).replace(/\/+$/, '');
 };
 
-const TEST_VODAFONE_RECEIPT = `data:image/svg+xml;charset=UTF-8,${encodeURIComponent(`
-  <svg xmlns="http://www.w3.org/2000/svg" width="720" height="420" viewBox="0 0 720 420">
-    <defs><linearGradient id="bg" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#7f1d1d"/><stop offset="1" stop-color="#e11d48"/></linearGradient></defs>
-    <rect width="720" height="420" rx="34" fill="url(#bg)"/>
-    <circle cx="92" cy="82" r="42" fill="#fff" fill-opacity=".16"/>
-    <text x="92" y="96" text-anchor="middle" font-family="Arial" font-size="44" font-weight="700" fill="#fff">V</text>
-    <text x="150" y="80" font-family="Arial" font-size="28" font-weight="700" fill="#fff">Vodafone Cash</text>
-    <text x="150" y="112" font-family="Arial" font-size="17" fill="#fecdd3">Transfer completed successfully</text>
-    <rect x="52" y="148" width="616" height="214" rx="24" fill="#fff" fill-opacity=".96"/>
-    <text x="82" y="200" font-family="Arial" font-size="17" fill="#64748b">Amount</text>
-    <text x="638" y="202" text-anchor="end" font-family="Arial" font-size="30" font-weight="800" fill="#be123c">50.00 EGP</text>
-    <text x="82" y="250" font-family="Arial" font-size="17" fill="#64748b">Wallet number</text>
-    <text x="638" y="250" text-anchor="end" font-family="Arial" font-size="20" font-weight="700" fill="#0f172a">01012345678</text>
-    <text x="82" y="300" font-family="Arial" font-size="17" fill="#64748b">Transaction ID</text>
-    <text x="638" y="300" text-anchor="end" font-family="Arial" font-size="20" font-weight="700" fill="#0f172a">VC-TEST-2026</text>
-    <text x="82" y="342" font-family="Arial" font-size="14" fill="#94a3b8">Kanz Coins · Test receipt</text>
-  </svg>
-`)}`;
+// OSC-018: Remove demo SVG receipt and migrate legacy Kanz Coins storage keys
+const TEST_VODAFONE_RECEIPT = '';
 
 const REFERRAL_VALIDITY_DAYS = 30;
-const WITHDRAWAL_METHODS_KEY = 'kanzcoins_referral_withdrawal_methods';
-const WITHDRAWAL_REQUESTS_KEY = 'kanzcoins_referral_withdrawal_requests';
+const WITHDRAWAL_METHODS_KEY = 'oscar_referral_withdrawal_methods';
+const WITHDRAWAL_REQUESTS_KEY = 'oscar_referral_withdrawal_requests';
 const SUB_AGENT_REQUESTS_KEY = 'oscar_sub_agent_requests';
 const DEFAULT_WITHDRAWAL_METHODS = [
   { id: 'wallet', name: 'محفظة البرنامج', enabled: true, requiresAccount: false },
@@ -833,7 +817,7 @@ const Referral = () => {
           <PrivateAssetLink
             href={`https://wa.me/?text=${encodeURIComponent(shareText)}`}
             target="_blank"
-            rel="noreferrer"
+            rel="noopener noreferrer"
             className="inline-flex min-h-11 items-center justify-center gap-1.5 rounded-xl border border-emerald-400/20 bg-emerald-500/10 px-2 text-[0.68rem] font-black text-emerald-600 transition-all hover:-translate-y-0.5 hover:bg-emerald-500/15 dark:text-emerald-400 sm:text-xs"
           >
             <MessageCircle className="h-4.5 w-4.5" />
@@ -842,7 +826,7 @@ const Referral = () => {
           <PrivateAssetLink
             href={`https://t.me/share/url?url=&text=${encodeURIComponent(shareText)}`}
             target="_blank"
-            rel="noreferrer"
+            rel="noopener noreferrer"
             className="inline-flex min-h-11 items-center justify-center gap-1.5 rounded-xl border border-sky-400/20 bg-sky-500/10 px-2 text-[0.68rem] font-black text-sky-600 transition-all hover:-translate-y-0.5 hover:bg-sky-500/15 dark:text-sky-400 sm:text-xs"
           >
             <Send className="h-4.5 w-4.5" />
@@ -1494,7 +1478,7 @@ const Referral = () => {
                     <p className="text-sm font-black text-[var(--color-text)]">{isArabic ? 'صورة تحويل فودافون كاش' : 'Vodafone Cash receipt'}</p>
                   </div>
                   {selectedWithdrawal.receiptImage ? (
-                    <PrivateAssetLink href={selectedWithdrawal.receiptImage} target="_blank" rel="noreferrer" className="group block overflow-hidden rounded-[1.2rem] border border-emerald-400/20 bg-emerald-500/5 p-2 shadow-[0_18px_42px_-30px_rgb(16_185_129/0.65)]">
+                    <PrivateAssetLink href={selectedWithdrawal.receiptImage} target="_blank" rel="noopener noreferrer" className="group block overflow-hidden rounded-[1.2rem] border border-emerald-400/20 bg-emerald-500/5 p-2 shadow-[0_18px_42px_-30px_rgb(16_185_129/0.65)]">
                       <PrivateImage src={selectedWithdrawal.receiptImage} alt={isArabic ? 'إيصال تحويل فودافون كاش' : 'Vodafone Cash transfer receipt'} className="h-auto w-full rounded-[0.9rem] object-cover transition-transform duration-300 group-hover:scale-[1.01]" />
                     </PrivateAssetLink>
                   ) : (

@@ -93,29 +93,21 @@ export const getUserRegistrationDate = (user) => (
 );
 
 export const inferBlockedStatusFromError = (error) => {
-  const message = String(error?.message || error || '').toLowerCase();
-  if (!message) return null;
+  // OSC-014: Prefer stable machine-readable backend error codes over substring matching.
+  const code = String(
+    error?.code
+    || error?.response?.data?.code
+    || error?.data?.code
+    || ''
+  ).trim().toUpperCase();
 
-  if (
-    message.includes('verify your email')
-    || message.includes('verify your email address')
-    || message.includes('please verify your email')
-    || message.includes('confirm your email')
-    || message.includes('verification email')
-  ) {
+  if (code === 'EMAIL_NOT_VERIFIED' || code === 'VERIFICATION_REQUIRED') {
     return 'verification_required';
   }
-
-  if (message.includes('pending') || message.includes('approval') || message.includes('await')) {
+  if (code === 'ACCOUNT_PENDING' || code === 'ACCOUNT_INACTIVE' || code === 'PENDING_APPROVAL') {
     return 'pending';
   }
-
-  if (
-    message.includes('reject')
-    || message.includes('denied')
-    || message.includes('access denied')
-    || message.includes('blocked')
-  ) {
+  if (code === 'ACCOUNT_REJECTED' || code === 'ACCOUNT_BLOCKED' || code === 'ACCOUNT_SUSPENDED') {
     return 'rejected';
   }
 

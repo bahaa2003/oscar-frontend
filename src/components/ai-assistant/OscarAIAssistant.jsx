@@ -147,7 +147,9 @@ const withAssistantTimeout = async (requestFactory, label, meta = {}) => {
   const startedAt = getAssistantNow();
   let timeoutId = null;
 
-  console.debug(`${ASSISTANT_LOG_PREFIX} Request started`, { label, ...meta });
+  if (import.meta.env.DEV) {
+    console.debug(`${ASSISTANT_LOG_PREFIX} Request started`, { label });
+  }
 
   try {
     const timeoutPromise = new Promise((_, reject) => {
@@ -161,21 +163,23 @@ const withAssistantTimeout = async (requestFactory, label, meta = {}) => {
       timeoutPromise,
     ]);
 
-    console.debug(`${ASSISTANT_LOG_PREFIX} Response received`, { label, ...meta, response });
     return response;
   } catch (error) {
-    console.error(`${ASSISTANT_LOG_PREFIX} Error received`, { label, ...meta, error });
+    if (import.meta.env.DEV) {
+      console.error(`${ASSISTANT_LOG_PREFIX} Error received`, { label, message: error?.message });
+    }
     throw error;
   } finally {
     if (timeoutId) {
       globalThis.clearTimeout(timeoutId);
     }
 
-    console.debug(`${ASSISTANT_LOG_PREFIX} Request finished`, {
-      label,
-      ...meta,
-      durationMs: Math.round(getAssistantNow() - startedAt),
-    });
+    if (import.meta.env.DEV) {
+      console.debug(`${ASSISTANT_LOG_PREFIX} Request finished`, {
+        label,
+        durationMs: Math.round(getAssistantNow() - startedAt),
+      });
+    }
   }
 };
 
@@ -1250,9 +1254,6 @@ const OscarAIAssistant = ({ showLauncher = true }) => {
         { language, messageLength: rawMessage.length }
       );
 
-      // reduce console noise — keep as debug-level
-      console.debug(`${ASSISTANT_LOG_PREFIX} Full Response:`, response);
-
       const remainingDelay = Math.max(260, 620 - (Date.now() - startedAt));
       await sleep(remainingDelay);
 
@@ -1262,7 +1263,9 @@ const OscarAIAssistant = ({ showLauncher = true }) => {
         text: ASSISTANT_TEMPORARY_ERROR,
         content: ASSISTANT_TEMPORARY_ERROR,
       }, language);
-      console.error(`${ASSISTANT_LOG_PREFIX} Assistant response failed`, { error });
+      if (import.meta.env.DEV) {
+        console.error(`${ASSISTANT_LOG_PREFIX} Assistant response failed`, error?.message);
+      }
     } finally {
       setIsTyping(false);
       setLoading(false);
@@ -1310,7 +1313,6 @@ const OscarAIAssistant = ({ showLauncher = true }) => {
     setLoading(false);
     setMessages([createWelcomeMessage(uiLanguage)]);
     setIsClearConfirmOpen(false);
-    console.info(`${ASSISTANT_LOG_PREFIX} Chat history cleared`);
   }, [uiLanguage]);
 
   const hasOnlyWelcome = messages.length <= 1 && messages[0]?.role === 'assistant';

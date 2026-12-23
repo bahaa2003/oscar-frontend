@@ -99,7 +99,7 @@ const AdminOrdersTable = ({ requests = [], onStatusChange, onViewDetails, canCon
                 <a
                   href={request.screenshotProof || request.proofImage}
                   target="_blank"
-                  rel="noreferrer"
+                  rel="noopener noreferrer"
                   className="inline-flex items-center gap-2 rounded-full border border-[color:rgb(var(--color-primary-rgb)/0.28)] px-3 py-1.5 text-xs font-bold text-[var(--color-primary)] transition hover:bg-[color:rgb(var(--color-primary-rgb)/0.08)]"
                 >
                   <Eye className="h-3.5 w-3.5" />

@@ -1,12 +1,12 @@
 import { create } from 'zustand';
-import { mockTopups } from '../data/mockData';
 import apiClient from '../services/client';
 import useNotificationStore from './useNotificationStore';
 import useAuthStore from './useAuthStore';
 import useAdminStore from './useAdminStore';
 import { formatTime } from '../utils/intl';
 
-const dataProvider = (import.meta.env.VITE_DATA_PROVIDER || 'mock').toLowerCase();
+const mockTopups = [];
+const dataProvider = (import.meta.env.VITE_DATA_PROVIDER || 'real').toLowerCase();
 const isRealProvider = dataProvider === 'real';
 let hasFetchedTopupsFromBackendThisSession = false;
 
