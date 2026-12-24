@@ -179,6 +179,7 @@ const useTopupStore = create((set, get) => ({
           currency: isPayloadObject ? (amountOrPayload.currencyCode || amountOrPayload.currency || 'USD') : 'USD',
           paymentMethodType: isPayloadObject ? (amountOrPayload.paymentMethodType || '') : '',
           receipt: isPayloadObject ? (amountOrPayload.receipt || amountOrPayload.proofImage || null) : null,
+          transactionId: isPayloadObject ? (amountOrPayload.transactionId || '') : '',
           notes: isPayloadObject ? (amountOrPayload.notes || '') : '',
         };
 

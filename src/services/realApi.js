@@ -1408,6 +1408,8 @@ const normaliseDeposit = (d) => {
     currencyCode: currency,          // alias — AdminPayments reads currencyCode
     exchangeRate,
     paymentMethodId: d.paymentMethodId || '',
+    transactionId: d.transactionId || '',
+    reviewSource: d.reviewSource || null,
     notes: d.notes || '',
     adminNotes: d.adminNotes || '',
     // Transfer proof
@@ -3695,6 +3697,9 @@ const realApi = {
 
       const notes = String(topupData.notes || '').trim();
       if (notes) formData.append('notes', notes);
+
+      const transactionId = String(topupData.transactionId || '').trim();
+      if (transactionId) formData.append('transactionId', transactionId);
 
       const senderDetails = normaliseSenderDetails(topupData);
       if (senderDetails) {

@@ -641,6 +641,13 @@ const AdminPayments = () => {
             <p className="break-all text-sm text-gray-600 dark:text-gray-300">{selectedSenderDetails.value}</p>
           </div>
 
+          {selectedRequest?.transactionId ? (
+            <div className="rounded-lg border border-emerald-200 bg-emerald-50/60 p-3 dark:border-emerald-800/60 dark:bg-emerald-950/30">
+              <p className="mb-1 text-sm font-medium text-emerald-900 dark:text-emerald-200">رقم العملية (Transaction ID)</p>
+              <p className="break-all font-mono text-sm font-bold text-emerald-700 dark:text-emerald-300">{selectedRequest.transactionId}</p>
+            </div>
+          ) : null}
+
           <div className="rounded-lg border border-gray-200 dark:border-gray-700 p-3">
             <p className="text-sm font-medium text-gray-800 dark:text-gray-100 mb-2">الإيصال المرفوع</p>
             {selectedRequest?.proofImage ? (
