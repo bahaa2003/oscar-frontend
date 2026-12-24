@@ -12,7 +12,8 @@
     "build:aab": "powershell -NoProfile -ExecutionPolicy Bypass -File scripts/build-android.ps1 -Task bundleRelease",
     "generate:favicons": "node scripts/generate-favicons.mjs",
     "clean": "rm -rf dist",
-    "lint": "tsc --noEmit"
+    "lint": "tsc --noEmit",
+    "test:image-optimization": "node --test src/utils/imageOptimization/encodeImage.test.js"
   },
   "dependencies": {
     "@capacitor/android": "^8.4.2",
