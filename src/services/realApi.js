@@ -1793,6 +1793,19 @@ const normaliseCategory = (c) => {
  *   basePrice, minQty, maxQty, pricingMode, markupType, markupValue,
  *   executionType, orderFields, providerMapping
  */
+// Must match RESERVED_PROVIDER_KEYS in the backend (orders/orderFields.validator.js).
+const RESERVED_PROVIDER_MAPPING_KEYS = new Set([
+  'amount', 'qty', 'quantity', 'productid', 'externalproductid', 'order_uuid', 'orderuuid', 'referenceid',
+  'orderid', '__proto__', 'constructor', 'prototype',
+]);
+const isReservedProviderMappingKey = (key) => RESERVED_PROVIDER_MAPPING_KEYS.has(String(key || '').trim().toLowerCase());
+const stripReservedProviderMappings = (mapping) => {
+  if (!mapping || typeof mapping !== 'object' || Array.isArray(mapping)) return mapping;
+  return Object.fromEntries(Object.entries(mapping).filter(
+    ([internalKey, providerKey]) => !isReservedProviderMappingKey(internalKey) && !isReservedProviderMappingKey(providerKey),
+  ));
+};
+
 const productToBE = (fe) => {
   const body = {};
 
@@ -1844,7 +1857,9 @@ const productToBE = (fe) => {
   else if (fe.basePrice !== undefined) body.basePrice = String(fe.basePrice);
   if (fe.originalPriceCoins !== undefined) body.originalPriceCoins = String(fe.originalPriceCoins || '');
   if (fe.originalPrice !== undefined) body.originalPrice = String(fe.originalPrice || '');
-  if (fe.costPrice !== undefined) body.costPrice = String(fe.costPrice || '');
+  // The backend validates costPrice as a number >= 0, so an empty value is
+  // omitted instead of being sent as '' (automatic products have no cost price).
+  if (fe.costPrice !== undefined && String(fe.costPrice ?? '').trim() !== '') body.costPrice = String(fe.costPrice);
 
   // Quantity: FE uses minimumOrderQty / maximumOrderQty, BE uses minQty / maxQty
   if (fe.minimumOrderQty !== undefined) body.minQty = Number(fe.minimumOrderQty);
@@ -1885,16 +1900,21 @@ const productToBE = (fe) => {
     body.supplierId = providerId;
   }
 
-  // Provider mapping (for auto-fulfilled products)
-  if (fe.providerMapping !== undefined) body.providerMapping = fe.providerMapping;
+  // Provider mapping (for auto-fulfilled products).
+  // Quantity, amount, product id and order reference are filled in by the
+  // server itself; the backend rejects any mapping that names them, so those
+  // pairs are dropped here (older products still carry "quantity:qty").
+  if (fe.providerMapping !== undefined) body.providerMapping = stripReservedProviderMappings(fe.providerMapping);
   if (fe.supplierFieldMappings !== undefined) {
     // Convert array format [{key, providerKey}] → { key: providerKey } map
     if (Array.isArray(fe.supplierFieldMappings)) {
       body.providerMapping = {};
       fe.supplierFieldMappings.forEach((m) => {
-        const internalField = m.key || m.internalField;
-        const externalField = m.providerKey || m.externalField;
-        if (internalField && externalField) body.providerMapping[internalField] = externalField;
+        const internalField = String(m.key || m.internalField || '').trim();
+        const externalField = String(m.providerKey || m.externalField || '').trim();
+        if (!internalField || !externalField) return;
+        if (isReservedProviderMappingKey(internalField) || isReservedProviderMappingKey(externalField)) return;
+        body.providerMapping[internalField] = externalField;
       });
     }
   }
