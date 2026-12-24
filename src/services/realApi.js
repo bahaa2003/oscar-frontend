@@ -1990,6 +1990,9 @@ const realApi = {
     setEnabled: async (enabled) => unwrap(await http.patch('/maintenance/status', { enabled })),
   },
   platformTheme: {
+    getSeasonal: async () => unwrap(await http.get('/theme/seasonal')),
+    getSeasonalAdmin: async () => unwrap(await http.get('/admin/theme/seasonal')),
+    saveSeasonal: async (body) => unwrap(await http.put('/admin/theme/seasonal', body)),
     getPublished: async () => {
       const result = unwrapTheme(await http.get('/theme/published', { headers: { 'Cache-Control': 'no-cache' } }));
       if (!Object.hasOwn(result, 'published') || (result.published !== null && result.published?.schemaVersion !== 2)) {

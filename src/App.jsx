@@ -19,6 +19,7 @@ import {
 import useAuthStore from './store/useAuthStore';
 import apiClient from './services/client';
 import MaintenancePage from './pages/MaintenancePage';
+import { ChristmasLayer } from './components/seasonal/Christmas';
 
 const Layout = lazy(() => import('./components/layout/Layout'));
 const Auth = lazy(() => import('./pages/Auth'));
@@ -580,6 +581,7 @@ function App() {
               <AnimatedAppRoutes />
               <FloatingSupportWidgets />
             </MaintenanceController>
+            <ChristmasLayer />
           </BrowserRouter>
         </ToastProvider>
       </LanguageProvider>

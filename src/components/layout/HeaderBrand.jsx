@@ -1,6 +1,7 @@
 import React from 'react';
 import BrandMark from './BrandMark';
 import { cn } from '../ui/Button';
+import { ChristmasHat } from '../seasonal/Christmas';
 
 const HeaderBrand = ({ className, iconClassName, textClassName }) => (
   <span className={cn('inline-flex items-center gap-1.5 min-[380px]:gap-2.5 sm:gap-5', className)}>
@@ -15,15 +16,18 @@ const HeaderBrand = ({ className, iconClassName, textClassName }) => (
       </span>
     </span>
     {}
-    <BrandMark
-      size="xs"
-      compact
-      showCaption={false}
-      className={cn(
-        'scale-[0.9] origin-left min-[380px]:scale-[1.05] min-[380px]:-mr-0.5 sm:scale-[1.22] sm:mr-0',
-        iconClassName
-      )}
-    />
+    <span className="relative inline-flex">
+      <BrandMark
+        size="xs"
+        compact
+        showCaption={false}
+        className={cn(
+          'scale-[0.9] origin-left min-[380px]:scale-[1.05] min-[380px]:-mr-0.5 sm:scale-[1.22] sm:mr-0',
+          iconClassName
+        )}
+      />
+      <ChristmasHat />
+    </span>
   </span>
 );
 

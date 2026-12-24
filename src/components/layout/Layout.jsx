@@ -11,6 +11,7 @@ import { registerVisitedPath } from '../../utils/navigation';
 import oscarLogo from '../../assets/ms-removebg-preview.webp';
 import { useTheme } from '../../context/ThemeContext';
 import { getThemeChrome } from '../../theme/platformTheme';
+import { ChristmasBanner } from '../seasonal/Christmas';
 
 const SiteCopyrightFooter = ({ isArabic }) => (
   <footer className="site-copyright-footer mx-auto mt-auto w-full max-w-[var(--shell-max-width)] px-3 pb-4 sm:px-4 md:px-6 lg:px-8">
@@ -160,6 +161,7 @@ const Layout = ({ children = null }) => {
 
         <main className={`min-w-0 flex-1 overflow-x-hidden px-3 py-5 sm:px-4 md:px-6 md:py-6 lg:px-8 lg:py-8 ${isHomePage ? 'scrollbar-hide' : ''} ${isCustomerDashboard ? '!pt-0 sm:!pt-0 md:!pt-0 lg:!pt-0' : ''}`}>
           <div className="mx-auto w-full min-w-0 max-w-[var(--shell-max-width)] animate-[page-fade-in_0.35s_ease-out]">
+            {!isAdminPage ? <ChristmasBanner ar={language === 'ar' || dir === 'rtl'} /> : null}
             {children || <Outlet />}
           </div>
         </main>
