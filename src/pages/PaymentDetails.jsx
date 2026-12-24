@@ -122,6 +122,7 @@ const PaymentDetails = () => {
     cvv: '',
     senderWalletNumber: '',
     senderWalletAddress: '',
+    transactionId: '',
     notes: '',
   });
   const [uploadedFile, setUploadedFile] = useState(null);
@@ -156,7 +157,12 @@ const PaymentDetails = () => {
     () => methodFields.filter((field) => !['senderNumber', 'senderWalletNumber', 'senderWalletAddress'].includes(field)),
     [methodFields]
   );
-  const requiresReceipt = Boolean(method?.accountNumber);
+  const isVodafoneCash = useMemo(() => {
+    const token = `${method?.id || ''} ${method?.name || ''}`.toLowerCase();
+    return token.includes('vodafone') || token.includes('vf-cash') || token.includes('vfcash') || token.includes('فودافون');
+  }, [method?.id, method?.name]);
+  const requiresTransactionId = isVodafoneCash;
+  const requiresReceipt = Boolean(method?.accountNumber) && !isVodafoneCash;
   const feePercent = useMemo(() => {
     const value = Number(method?.feePercent);
     if (!Number.isFinite(value)) return 0;
@@ -240,11 +246,25 @@ const PaymentDetails = () => {
     }
   };
 
+  const normalizeTransactionIdInput = (value) => String(value || '')
+    .replace(/[٠-٩]/g, (d) => String('٠١٢٣٤٥٦٧٨٩'.indexOf(d)))
+    .replace(/[۰-۹]/g, (d) => String('۰۱۲۳۴۵۶۷۸۹'.indexOf(d)))
+    .replace(/\s+/g, '')
+    .trim();
+
   const validate = () => {
     const amountValue = Number(formData.amount);
     if (!Number.isFinite(amountValue) || amountValue <= 0) return t('payments.validationAmount');
     if (senderDetailRequirement && !String(formData[senderDetailRequirement.field] || '').trim()) {
       return senderDetailRequirement.validationMessage;
+    }
+    if (requiresTransactionId) {
+      const normalizedTxId = normalizeTransactionIdInput(formData.transactionId);
+      if (!/^\d{8,20}$/.test(normalizedTxId)) {
+        return dir === 'rtl'
+          ? 'يرجى إدخال رقم العملية الصحيح (من 8 إلى 20 رقمًا) الظاهر في رسالة فودافون كاش.'
+          : 'Please enter a valid transaction ID (8 to 20 digits) from the Vodafone Cash SMS.';
+      }
     }
     if (requiresReceipt && !uploadedFile) return t('payments.validationReceipt');
     return '';
@@ -300,6 +320,7 @@ const PaymentDetails = () => {
       } : null;
       const { requestTopup } = useTopupStore.getState();
 
+      const normalizedTxId = normalizeTransactionIdInput(formData.transactionId);
       await requestTopup({
         requestedAmount: baseAmount,
         amount: baseAmount,
@@ -311,7 +332,8 @@ const PaymentDetails = () => {
         senderWalletNumber: freshSenderRequirement?.field === 'senderWalletNumber' ? senderValue : '',
         senderWalletAddress: freshSenderRequirement?.field === 'senderWalletAddress' ? senderValue : '',
         transferredFromNumber: senderValue,
-        proofImage: uploadedFile || null,
+        transactionId: normalizedTxId || '',
+        proofImage: requiresReceipt ? (uploadedFile || null) : null,
         paymentChannel: freshMethod?.name || methodId || '',
         paymentMethodType: normalizeMethodType(freshMethod?.type),
         currencyCode: freshGroup?.currency || freshMethod?.currency || user?.currency || 'USD',
@@ -523,9 +545,13 @@ const PaymentDetails = () => {
             </div>
 
             <div className={`mt-4 rounded-[1rem] border border-amber-300/42 bg-amber-500/10 p-3 text-xs leading-6 text-amber-700 dark:text-amber-200 ${isRTL ? 'text-right' : 'text-left'}`}>
-              {dir === 'rtl'
-                ? 'بعد التحويل، ارفع الإيصال واضح ويكون ظاهر فيه المبلغ والتاريخ ورقم العملية.'
-                : 'After transfer, upload a clear receipt showing the amount, date, and transaction number.'}
+              {isVodafoneCash
+                ? (dir === 'rtl'
+                  ? 'بعد التحويل، أدخل رقم العملية الظاهر في رسالة فودافون كاش بدقة لتأكيد الشحن تلقائيًا (لا حاجة لرفع صورة إيصال).'
+                  : 'After transferring, enter the exact transaction ID from the Vodafone Cash SMS for automatic verification (no receipt image required).')
+                : (dir === 'rtl'
+                  ? 'بعد التحويل، ارفع الإيصال واضح ويكون ظاهر فيه المبلغ والتاريخ ورقم العملية.'
+                  : 'After transfer, upload a clear receipt showing the amount, date, and transaction number.')}
             </div>
           </motion.div>
         )}
@@ -541,7 +567,9 @@ const PaymentDetails = () => {
             <div className={isRTL ? 'text-right' : 'text-left'}>
               <h3 className="text-base font-black text-[var(--color-text)]">{t('payments.paymentDetails')}</h3>
               <p className="mt-1 text-xs leading-5 text-[var(--color-text-secondary)]">
-                {dir === 'rtl' ? 'املأ البيانات المطلوبة وارفق الإيصال في نفس الصفحة.' : 'Fill in the required details and attach the receipt on this page.'}
+                {isVodafoneCash
+                  ? (dir === 'rtl' ? 'املأ البيانات المطلوبة وأدخل رقم العملية في نفس الصفحة.' : 'Fill in the required details and enter the transaction ID on this page.')
+                  : (dir === 'rtl' ? 'املأ البيانات المطلوبة وارفق الإيصال في نفس الصفحة.' : 'Fill in the required details and attach the receipt on this page.')}
               </p>
             </div>
             <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-[0.9rem] border border-emerald-300/55 bg-emerald-500/10 text-emerald-700 dark:text-emerald-300">
@@ -588,6 +616,25 @@ const PaymentDetails = () => {
                 value={formData[senderDetailRequirement.field] || ''}
                 onChange={(e) => handleInputChange(senderDetailRequirement.field, e.target.value)}
                 placeholder={senderDetailRequirement.placeholder}
+                className={formInputClassName}
+                disabled={isSubmitting}
+                required
+              />
+            </div>
+          )}
+
+          {requiresTransactionId && (
+            <div className="mb-4">
+              <label className={`mb-2 block text-sm font-bold text-[var(--color-text-secondary)] ${isRTL ? 'text-right' : 'text-left'}`}>
+                {dir === 'rtl' ? 'رقم العملية (Transaction ID)' : 'Transaction ID'}
+                <span className="text-rose-500"> *</span>
+              </label>
+              <input
+                type="text"
+                inputMode="numeric"
+                value={formData.transactionId || ''}
+                onChange={(e) => handleInputChange('transactionId', e.target.value)}
+                placeholder={dir === 'rtl' ? 'أدخل رقم العملية من رسالة فودافون كاش (8 إلى 20 رقمًا)' : 'Enter transaction ID from Vodafone Cash SMS (8–20 digits)'}
                 className={formInputClassName}
                 disabled={isSubmitting}
                 required
