@@ -30,6 +30,7 @@ const AboutUsPage = () => {
   const { i18n } = useTranslation();
   const loginWithGoogle = useAuthStore((state) => state.loginWithGoogle);
   const [isMenuOpen, setIsMenuOpen] = useState(false);
+  const paymentSettings = useSystemStore((state) => state.paymentSettings);
 
   const isArabic = String(i18n.resolvedLanguage || i18n.language || 'ar').toLowerCase().startsWith('ar');
 
@@ -38,7 +39,7 @@ const AboutUsPage = () => {
     message: isArabic
       ? 'مرحبا، أريد التواصل مع خدمة العملاء بخصوص شكوى.'
       : 'Hello, I want to contact customer support about a complaint.',
-  }), [isArabic]);
+  }), [isArabic, paymentSettings]);
 
   const handleLogin = useCallback(() => {
     navigate('/auth?mode=login');
